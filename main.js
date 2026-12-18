@@ -10,6 +10,8 @@ const { spawn } = require('child_process');
 const { resolveRegaliantPaths } = require('./lib/paths');
 const { checkGameFolder } = require('./lib/gamecheck');
 const { readDisplay, writeDisplay, readLaunch, writeLaunch } = require('./lib/settings');
+const { Preparation } = require('./lib/prepare');
+const dlss = require('./lib/dlss');
 const inspect = require('./lib/inspect');
 
 const KNOWN_INSTALLS = [
@@ -21,6 +23,8 @@ let gameChild = null;
 let gameStartedAt = 0;
 let installDir = null;
 let configPath = null;
+let prep = null;
+let dlssJob = null;
 
 function loadConfig() {
   configPath = path.join(app.getPath('userData'), 'config.json');
@@ -82,6 +86,7 @@ async function fullState() {
     display: readDisplay(p),
     launch: readLaunch(p),
     shader: await inspect.shaderStatus(p),
+    prep: prep ? prep.snapshot() : null,
     pc: await inspect.pcInfo(),
     diskFree: inspect.diskFree(installDir || os_home()),
     lastSession: await inspect.lastSession(p.logs),
@@ -98,7 +103,7 @@ function os_home() {
 function createWindow() {
   win = new BrowserWindow({
     width: 1180,
-    height: 780,
+    height: Number(process.env.NEXUS_SHOT_HEIGHT) || 780,
     minWidth: 960,
     minHeight: 640,
     frame: false,
@@ -139,6 +144,13 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => {
   if (gameChild) return; // keep the launcher's process alive while the game runs
   app.quit();
+});
+
+// Closing the launcher ends a running preparation, as the original launcher's job does.
+app.on('before-quit', () => {
+  if (prep && prep.isBusy()) {
+    try { prep.killStep(); } catch {}
+  }
 });
 
 // ---------- IPC ----------
@@ -185,6 +197,7 @@ async function gameChoose(dir) {
 
 ipcMain.handle('game:launch', async (_e, opts = {}) => {
   if (gameChild) return { ok: false, error: 'The game is already running.' };
+  if (prep && prep.isBusy()) return { ok: false, error: 'The shaders are being prepared. Stop the preparation first.' };
   if (!installDir) return { ok: false, error: 'The port folder is not set. Choose the folder with regaliant.exe first.' };
   const exe = path.join(installDir, 'regaliant.exe');
   if (!fs.existsSync(exe)) return { ok: false, error: 'regaliant.exe was not found.' };
@@ -237,6 +250,82 @@ ipcMain.handle('game:stop', async () => {
 });
 
 ipcMain.handle('game:running', () => ({ running: !!gameChild, forMs: gameChild ? Date.now() - gameStartedAt : 0 }));
+
+// ----- shader preparation -----
+function gameRunningElsewhere() {
+  return new Promise((resolve) => {
+    const t = spawn('tasklist.exe', ['/FI', 'IMAGENAME eq regaliant.exe', '/NH'], { windowsHide: true });
+    let out = '';
+    t.stdout.on('data', (d) => { out += d; });
+    t.on('exit', () => resolve(/regaliant\.exe/i.test(out)));
+    t.on('error', () => resolve(false));
+  });
+}
+
+function prepSend(snap) {
+  try { if (win && !win.isDestroyed()) win.webContents.send('prep:state', snap); } catch {}
+}
+
+ipcMain.handle('prepare:state', () => (prep ? prep.snapshot() : null));
+
+ipcMain.handle('prepare:start', async () => {
+  if (!installDir) return { ok: false, error: 'The port folder is not set.' };
+  if (!readGameTxt()) return { ok: false, error: 'Choose the game folder first.' };
+  if (gameChild || await gameRunningElsewhere()) return { ok: false, error: 'The game is running. Close it first.' };
+  if (prep && prep.isBusy()) return { ok: false, error: 'The preparation is already running.' };
+  const p = paths();
+  if ((inspect.diskFree(p.shaders) || 0) < 1 << 30) return { ok: false, error: 'There is less than 1 GB free on the drive of the shaders folder.' };
+  prep = new Preparation({
+    exePath: path.join(installDir, 'regaliant.exe'),
+    exeDir: installDir,
+    shadersDir: p.shaders,
+    cacheDir: p.cache,
+    version: await inspect.portVersion(installDir),
+  });
+  prep.on('state', prepSend);
+  prep.on('finished', (snap) => {
+    prepSend(snap);
+    // the Shaders page re-reads what is prepared now
+    inspect.shaderStatus(paths()).then((sh) => {
+      try { if (win && !win.isDestroyed()) win.webContents.send('shader:status', sh); } catch {}
+    });
+  });
+  prep.start();
+  return { ok: true, state: prep.snapshot() };
+});
+
+ipcMain.handle('prepare:stop', () => {
+  if (!prep || !prep.isBusy()) return { ok: false, error: 'The preparation is not running.' };
+  prep.stop();
+  return { ok: true };
+});
+
+// ----- DLSS file -----
+ipcMain.handle('dlss:install', async () => {
+  if (!installDir) return { ok: false, error: 'The port folder is not set.' };
+  if (dlssJob) return { ok: false, error: 'The download is already running.' };
+  const dir = path.join(installDir, 'upscalers');
+  dlssJob = (async () => {
+    try {
+      const r = await dlss.downloadDlss(dir, (received, total) => {
+        try { if (win && !win.isDestroyed()) win.webContents.send('dlss:progress', { received, total }); } catch {}
+      });
+      return r;
+    } catch (e) {
+      return { ok: false, error: e.message };
+    } finally {
+      dlssJob = null;
+    }
+  })();
+  const r = await dlssJob;
+  return r;
+});
+
+ipcMain.handle('url:open', async (_e, url) => {
+  if (typeof url !== 'string' || !/^https:\/\//i.test(url)) return { ok: false };
+  await shell.openExternal(url);
+  return { ok: true };
+});
 
 ipcMain.handle('path:open', async (_e, which) => {
   const p = paths();

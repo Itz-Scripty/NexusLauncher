@@ -408,6 +408,39 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 1px s
 .shader-meter { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); margin-top: 18px; overflow: hidden; }
 .shader-meter > div { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold-deep), var(--gold-2)); box-shadow: 0 0 16px rgba(201, 163, 94, 0.6); }
 
+/* ---- shader preparation ---- */
+.prep-steps { display: flex; flex-direction: column; gap: 7px; margin: 14px 0 16px; }
+.prep-step { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--faint); letter-spacing: 0.02em; }
+.prep-step .step-dot {
+  width: 15px; height: 15px; border-radius: 50%; flex: 0 0 15px;
+  border: 1px solid var(--line-strong); display: grid; place-items: center; font-size: 9px;
+}
+.prep-step.done { color: var(--muted); }
+.prep-step.done .step-dot { color: var(--green); border-color: rgba(134, 180, 127, 0.5); background: rgba(134, 180, 127, 0.1); }
+.prep-step.active { color: var(--gold-2); }
+.prep-step.active .step-dot { border-color: var(--gold); background: rgba(201, 163, 94, 0.15); box-shadow: 0 0 10px rgba(201, 163, 94, 0.55); animation: pulse 1.6s infinite; }
+.prep-step.failed { color: var(--red); }
+.prep-step.failed .step-dot { color: var(--red); border-color: rgba(217, 122, 107, 0.5); background: rgba(217, 122, 107, 0.1); }
+.prep-progress-wrap { margin: 4px 0 12px; }
+.prep-bar { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.prep-bar > div {
+  height: 100%; border-radius: inherit; width: 0;
+  background: linear-gradient(90deg, var(--gold-deep), var(--gold-2));
+  box-shadow: 0 0 16px rgba(201, 163, 94, 0.6);
+  transition: width .5s ease;
+}
+.prep-line { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.prep-message { font-size: 12.5px; color: var(--muted); margin: 4px 0 2px; min-height: 0; }
+.prep-message.err { color: var(--red); }
+.prep-message.ok { color: var(--green); }
+.prep-message.warn { color: var(--gold-2); }
+
+/* ---- DLSS download ---- */
+.dlss-row { display: flex; align-items: center; gap: 12px; margin: 2px 0 12px; }
+.dlss-bar { flex: 1; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.dlss-bar > div { height: 100%; background: linear-gradient(90deg, var(--gold-deep), var(--gold-2)); transition: width .3s; }
+.dlss-pct { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
 /* ============================ saves ============================ */
 .save-list { display: flex; flex-direction: column; }
 .save-row {

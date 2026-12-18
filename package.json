@@ -1,7 +1,7 @@
 {
   "name": "nexus-launcher",
   "productName": "Nexus Launcher",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A beautiful launcher for Regaliant - Demon's Souls on PC",
   "main": "main.js",
   "scripts": {

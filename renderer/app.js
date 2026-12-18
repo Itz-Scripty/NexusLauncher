@@ -46,6 +46,7 @@ if (!window.nexus) {
       shader: { dir: '...', size: { bytes: 2.4e9, files: 700 }, prepared: true, preparedText: '', pipelines: 412, translations: 48, upscalers: { dlss: false, xess: true, fsr: true, streamline: true } },
       pc: { gpu: 'NVIDIA GeForce RTX 2060', cpu: 'AMD Ryzen 5 5600 6-Core Processor', cores: 12, memory: 34179821568 },
       diskFree: 215000000000,
+      prep: null,
     }),
     pickGame: async () => ({ ok: false, canceled: true }),
     pickInstall: async () => ({ ok: false, canceled: true }),
@@ -62,6 +63,13 @@ if (!window.nexus) {
     logsList: async () => ({ sessions: [{ name: '20261217-234532', mtime: Date.now() - 3e6, logSize: 210792, errors: ['some example error'], hasCrash: false }], launcherLog: 'launcher log sample' }),
     logsRead: async () => ({ ok: true, text: 'sample log' }),
     logsOpen: async () => ({ ok: true }),
+    prepareState: async () => null,
+    prepareStart: async () => ({ ok: false, error: 'preview only' }),
+    prepareStop: async () => ({ ok: false }),
+    onPrepState: () => {}, onShaderStatus: () => {},
+    dlssInstall: async () => ({ ok: false, error: 'preview only' }),
+    onDlssProgress: () => {},
+    openUrl: async () => ({ ok: true }),
     minimize: () => {}, close: () => {},
     onGameExit: () => {}, onGameError: () => {},
   };
@@ -100,6 +108,7 @@ function renderSide() {
   const text = $('#side-status-text');
   dot.className = 'dot';
   if (S.running) { dot.classList.add('busy'); text.textContent = 'The game is running'; }
+  else if (prepBusy()) { dot.classList.add('busy'); text.textContent = 'Preparing shaders'; }
   else if (!S.installDir || !S.exeExists) { dot.classList.add('bad'); text.textContent = 'Port not found'; }
   else if (!S.gamePath) { dot.classList.add('bad'); text.textContent = 'Game folder not set'; }
   else if (S.gameCheck && !S.gameCheck.ok) { dot.classList.add('bad'); text.textContent = 'Game folder has problems'; }
@@ -118,6 +127,7 @@ function renderHero() {
   if (S.gameCheck && S.gameCheck.titleId) chips.push(`<span class="chip info">${esc(S.gameCheck.titleId)} &middot; ${esc(S.gameCheck.region || 'PS5')} &middot; ${esc(S.gameCheck.version)}</span>`);
   $('#hero-eyebrow').innerHTML = `PlayStation&nbsp;5 &middot; ${esc(S.gameCheck?.titleId || 'PPSA01341')} &middot; Regaliant PC port`;
   if (S.shader && S.shader.prepared) chips.push(`<span class="chip warn"><span class="chip-dot"></span>Shaders prepared</span>`);
+  else if (prepBusy()) chips.push(`<span class="chip warn"><span class="chip-dot"></span>Preparing shaders&hellip;</span>`);
   else chips.push(`<span class="chip warn"><span class="chip-dot"></span>Shaders compile while playing</span>`);
   $('#hero-chips').innerHTML = chips.join('');
   $('#safe-mode').checked = !!(S.launch && S.launch.safeMode);
@@ -151,7 +161,7 @@ function renderRunning() {
   $('#hero-running').hidden = !running;
   playBtn.classList.toggle('running', running);
   label.textContent = running ? 'Running' : 'Play';
-  playBtn.disabled = running;
+  playBtn.disabled = running || prepBusy();
   if (running) {
     if (!runTimer) runTimer = setInterval(tickRun, 1000);
     tickRun();
@@ -241,6 +251,12 @@ function renderDisplay() {
 }
 
 /* ---------- shaders ---------- */
+function prepBusy() {
+  return S && S.prep && (S.prep.state === 'running' || S.prep.state === 'stopping');
+}
+
+let dlssProg = null;
+
 function renderShaders() {
   if (!S) return;
   const sh = S.shader || {};
@@ -249,7 +265,7 @@ function renderShaders() {
   $('#shader-headline').textContent = sh.prepared ? 'Prepared shaders are in place' : 'No prepared shaders yet';
   $('#shader-sub').textContent = sh.prepared
     ? 'The game starts faster and stutters less on first visits.'
-    : 'The game compiles each shader the first time it needs it - expect some stutter at first.';
+    : 'The game compiles each shader the first time it needs it - expect some stutter at first. Pre-load them below.';
   $('#shader-meter').innerHTML = `<div style="width:${sh.prepared ? 100 : 0}%"></div>`;
 
   const stats = [
@@ -259,11 +275,96 @@ function renderShaders() {
   ];
   $('#shader-stats').innerHTML = stats.map(([k, v]) => `<li><span class="k">${k}</span><span class="v">${esc(v)}</span></li>`).join('');
 
+  // ---- upscalers + DLSS installer ----
   const u = sh.upscalers || {};
   const chips = [
     ['DLSS', u.dlss], ['XeSS', u.xess], ['FSR', u.fsr], ['Streamline', u.streamline],
   ].map(([n, ok]) => `<span class="chip ${ok ? 'ok' : ''}">${ok ? '<span class="chip-dot"></span>' : ''}${n}${ok ? '' : ' - not installed'}</span>`);
   $('#upscaler-chips').innerHTML = chips.join('');
+  if (!u.dlssFile) {
+    $('#dlss-actions').innerHTML = dlssProg
+      ? `<div class="dlss-row"><div class="dlss-bar"><div style="width:${Math.min(100, (dlssProg.received / dlssProg.total) * 100)}%"></div></div><span class="dlss-pct">${fmtBytes(dlssProg.received)} / ${fmtBytes(dlssProg.total)}</span></div>`
+      : `<div class="row-actions" style="margin:0 0 12px">
+           <button class="gold-btn small" id="dlss-install">Install DLSS</button>
+           <button class="ghost-btn small" id="dlss-license">NVIDIA&rsquo;s license</button>
+         </div>`;
+  } else {
+    $('#dlss-actions').innerHTML = '';
+  }
+
+  // ---- preparation ----
+  const prep = S.prep;
+  const steps = prepSteps();
+  const running = prep && prep.state === 'running';
+  const stopping = prep && prep.state === 'stopping';
+  const done = prep && prep.state === 'done';
+  const failed = prep && prep.state === 'error';
+  const stopped = prep && prep.state === 'stopped';
+
+  $('#prep-note').textContent = prep && prep.stepCount ? (running || stopping ? `Step ${prep.stepIndex + 1} of ${prep.stepCount}` : '') : '';
+  $('#prep-steps').innerHTML = steps.map((label, i) => {
+    let cls = '';
+    let mark = '';
+    if (prep) {
+      if (i < prep.stepIndex || done) { cls = 'done'; mark = '&#10003;'; }
+      else if (i === prep.stepIndex && (running || stopping)) { cls = 'active'; mark = ''; }
+      else if (i === prep.stepIndex && failed) { cls = 'failed'; mark = '&#10005;'; }
+    }
+    return `<div class="prep-step ${cls}"><span class="step-dot">${mark}</span><span>${esc(label)}</span></div>`;
+  }).join('');
+
+  const wrap = $('#prep-progress-wrap');
+  if (prep && (running || stopping || stopped || failed)) {
+    wrap.hidden = false;
+    const frac = prep.progress ? prep.progress.frac : 0;
+    const overall = prep.stepCount ? (prep.stepIndex + frac) / prep.stepCount : 0;
+    $('#prep-bar-fill').style.width = `${(overall * 100).toFixed(1)}%`;
+    const p = prep.progress;
+    $('#prep-percent').textContent = p
+      ? `${(overall * 100).toFixed(0)}%  \u00b7  ${p.done} of ${p.total}${p.compute ? `  \u00b7  compute shaders ${p.compute[0]}/${p.compute[1]}` : ''}`
+      : (stopping ? 'Stopping\u2026' : 'Starting the step\u2026');
+    $('#prep-eta').textContent = p && p.eta ? `About ${Math.ceil(p.eta / 60)} min left in this step` : '';
+  } else if (done) {
+    wrap.hidden = false;
+    $('#prep-bar-fill').style.width = '100%';
+    $('#prep-percent').textContent = '100%';
+    $('#prep-eta').textContent = '';
+  } else {
+    wrap.hidden = true;
+  }
+
+  const msg = $('#prep-message');
+  msg.className = 'prep-message';
+  if (prep && prep.message) {
+    msg.textContent = prep.message;
+    if (failed) msg.classList.add('err');
+    else if (done) msg.classList.add('ok');
+    else if (stopping || stopped) msg.classList.add('warn');
+  } else msg.textContent = '';
+
+  const start = $('#prep-start');
+  const stop = $('#prep-stop');
+  start.hidden = running || stopping;
+  stop.hidden = !(running || stopping);
+  start.textContent = done ? 'Prepare again' : failed || stopped ? 'Try again' : 'Pre-load shaders';
+  start.disabled = !S.gamePath || S.running || (running || stopping);
+}
+
+// The step labels come from the main process's runner; keep a local copy for rendering.
+function prepSteps() {
+  if (S && S.prep && S.prep.labels) return S.prep.labels;
+  const v = S && S.portVersion;
+  const [maj, min] = (v || '0.1').split('.').map(Number);
+  if (maj > 0 || min >= 2) return ['Compiling the shaders from the game\u2019s files'];
+  return [
+    'Checking that this PC keeps prepared shaders between sessions',
+    'Reading the check back',
+    'The game plays a new game in the background',
+    'Compiling the compute shaders',
+    'The game visits its levels in the background, part 1 of 3',
+    'The game visits its levels in the background, part 2 of 3',
+    'The game visits its levels in the background, part 3 of 3',
+  ];
 }
 
 /* ---------- saves ---------- */
@@ -393,6 +494,8 @@ function wire() {
       await window.nexus.logsOpen(logOpen.dataset.logopen);
       return;
     }
+    if (e.target.closest('#dlss-install')) { installDlss(); return; }
+    if (e.target.closest('#dlss-license')) { window.nexus.openUrl('https://github.com/NVIDIA/DLSS/blob/v310.9.16/LICENSE.txt'); return; }
     const restore = e.target.closest('[data-restore]');
     if (restore) {
       const name = restore.dataset.restore;
@@ -455,6 +558,45 @@ function wire() {
     if (r.ok) { toast('Saves imported.', 'ok'); loadSaves(true); }
     else if (!r.canceled) toast(r.error, 'err');
   });
+
+  // ----- shader preparation -----
+  $('#prep-start').addEventListener('click', async () => {
+    if (!confirm('Pre-load the shaders now?\n\nThe game runs in the background, hidden and silent, for about an hour (longer on slower PCs). You can keep using the PC, and Stop keeps what is done.')) return;
+    const r = await window.nexus.prepareStart();
+    if (!r.ok) { toast(r.error, 'err'); return; }
+    S.prep = r.state;
+    renderShaders(); renderHero(); renderSide();
+  });
+  $('#prep-stop').addEventListener('click', async () => {
+    const r = await window.nexus.prepareStop();
+    if (!r.ok) toast(r.error, 'err');
+  });
+  window.nexus.onPrepState((snap) => {
+    if (!S) return;
+    S.prep = snap;
+    renderShaders(); renderHero(); renderSide(); renderRunning();
+    if (snap.state === 'done') { toast('The shaders are prepared.', 'ok'); refresh(); }
+    if (snap.state === 'error') { toast(snap.message || 'The preparation stopped with an error.', 'err'); refresh(); }
+    if (snap.state === 'stopped') { toast('Preparation stopped. It goes on from here next time.'); refresh(); }
+  });
+  window.nexus.onShaderStatus((sh) => { if (S) { S.shader = sh; renderShaders(); } });
+  window.nexus.onDlssProgress((p) => { dlssProg = p; renderShaders(); });
+
+  async function installDlss() {
+    const ok = confirm("Download NVIDIA's DLSS file (nvngx_dlss.dll, 59 MB) from NVIDIA's DLSS SDK on GitHub?\n\nIt is NVIDIA's software. By downloading it you accept NVIDIA's license (see the Shaders page).");
+    if (!ok) return;
+    dlssProg = { received: 0, total: 1 };
+    renderShaders();
+    const r = await window.nexus.dlssInstall();
+    dlssProg = null;
+    if (r.ok) {
+      toast('DLSS installed. Choose it in the game\u2019s SETTINGS \u203a PC tab, Anti-Aliasing.', 'ok');
+      refresh();
+    } else {
+      toast(r.error || 'The download failed.', 'err');
+      renderShaders();
+    }
+  }
 
   window.nexus.onGameExit(({ code, ran }) => {
     S.running = false;

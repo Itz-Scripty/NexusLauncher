@@ -212,6 +212,24 @@
           <div class="shader-meter" id="shader-meter"></div>
         </div>
 
+        <div class="card" id="prep-card">
+          <div class="card-head">
+            <h2 class="card-title">Pre-load shaders</h2>
+            <span class="card-note" id="prep-note"></span>
+          </div>
+          <p class="muted small" id="prep-intro">The port prepares its shaders ahead by playing the game by itself in the background, hidden and silent: a new game, the compute shaders, then every part of its levels. It takes about an hour once on a fast PC, longer on others &mdash; and afterwards the game starts faster and stutters much less.</p>
+          <div class="prep-steps" id="prep-steps"></div>
+          <div class="prep-progress-wrap" id="prep-progress-wrap" hidden>
+            <div class="prep-bar"><div id="prep-bar-fill"></div></div>
+            <div class="prep-line"><span id="prep-percent"></span><span id="prep-eta"></span></div>
+          </div>
+          <div class="prep-message" id="prep-message"></div>
+          <div class="row-actions">
+            <button class="gold-btn" id="prep-start">Pre-load shaders</button>
+            <button class="ghost-btn" id="prep-stop" hidden>Stop</button>
+          </div>
+        </div>
+
         <div class="grid-2">
           <div class="card">
             <div class="card-head"><h2 class="card-title">Prepared shaders</h2></div>
@@ -220,16 +238,8 @@
           <div class="card">
             <div class="card-head"><h2 class="card-title">Upscalers</h2></div>
             <div class="chip-row" id="upscaler-chips"></div>
-            <p class="muted small">DLSS needs NVIDIA&rsquo;s own <code>nvngx_dlss.dll</code> in the <code>upscalers</code> folder. XeSS and FSR ship with the port.</p>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head"><h2 class="card-title">Preparing shaders</h2></div>
-          <p class="muted small">The port prepares shaders by playing the game by itself in the background &mdash; about an hour once on a fast PC. The original Regaliant launcher runs that job; Nexus starts the game with whatever is already prepared, and the game compiles the rest while you play.</p>
-          <div class="row-actions">
-            <button class="ghost-btn" data-open="shaders">Open shaders folder</button>
-            <button class="ghost-btn" data-open="logs">Open logs</button>
+            <div id="dlss-actions"></div>
+            <p class="muted small">DLSS needs NVIDIA&rsquo;s own <code>nvngx_dlss.dll</code>. XeSS and FSR ship with the port.</p>
           </div>
         </div>
       </section>

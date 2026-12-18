@@ -4,6 +4,16 @@ A beautiful alternative launcher for **Regaliant**, the unofficial PC port of *D
 
 It does what the bundled launcher does - checks your game folder, remembers it for the port, starts the game - but in a proper dark-fantasy UI, and it adds a few things the original never had: save backups and restores, a session log browser, shader status, and quick display settings.
 
+## Features
+
+- Game folder check (title id, version, executable, modules, data folders) and remember it for the port
+- Big Play button with safe mode, running timer and clean exit reports
+- Pre-load shaders: drives the port's own preparation steps with live progress and a polite stop
+- Install DLSS: NVIDIA's file from the DLSS SDK, verified by size and SHA-256
+- Display settings (window mode, render scale, frame rate limit)
+- Saves: browse, back up, restore, import
+- Logs: every session with its errors, expandable
+
 ## Run
 
 ```
