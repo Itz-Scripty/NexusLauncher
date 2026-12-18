@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="fog" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e8cd94" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#c9a35e" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#c9a35e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f0dca8"/>
+      <stop offset="100%" stop-color="#a8843f"/>
+    </linearGradient>
+  </defs>
+
+  <!-- outer rings -->
+  <circle cx="256" cy="256" r="248" fill="none" stroke="#c9a35e" stroke-width="4" opacity="0.8"/>
+  <circle cx="256" cy="256" r="232" fill="none" stroke="#c9a35e" stroke-width="1.5" opacity="0.4"/>
+  <circle cx="256" cy="256" r="212" fill="none" stroke="#c9a35e" stroke-width="0.8" opacity="0.25"/>
+
+  <!-- fog inside the gate -->
+  <ellipse cx="256" cy="374" rx="58" ry="32" fill="url(#fog)" opacity="0.9"/>
+  <ellipse cx="256" cy="334" rx="46" ry="28" fill="url(#fog)" opacity="0.55"/>
+  <ellipse cx="256" cy="296" rx="34" ry="24" fill="url(#fog)" opacity="0.3"/>
+  <path d="M212 362 q22 -10 44 0 t44 0" stroke="#e8cd94" stroke-width="1.4" fill="none" opacity="0.35"/>
+  <path d="M222 384 q17 -8 34 0 t34 0" stroke="#e8cd94" stroke-width="1.2" fill="none" opacity="0.22"/>
+
+  <!-- the arch gate -->
+  <path d="M164 402 L164 240 A92 92 0 0 1 348 240 L348 402" fill="none" stroke="url(#stone)" stroke-width="12" stroke-linecap="square"/>
+  <path d="M194 402 L194 248 A62 62 0 0 1 318 248 L318 402" fill="none" stroke="#c9a35e" stroke-width="2.5" opacity="0.55"/>
+
+  <!-- pillars' steps -->
+  <path d="M140 402 H372" stroke="url(#stone)" stroke-width="12"/>
+  <path d="M150 420 H362" stroke="#c9a35e" stroke-width="3" opacity="0.5"/>
+  <path d="M162 436 H350" stroke="#c9a35e" stroke-width="2" opacity="0.3"/>
+
+  <!-- keystone -->
+  <path d="M256 120 l16 24 -16 24 -16 -24 z" fill="#e8cd94"/>
+  <path d="M256 136 l8 12 -8 12 -8 -12 z" fill="#0b0b0f" opacity="0.55"/>
+
+  <!-- stars -->
+  <circle cx="256" cy="86" r="2.6" fill="#e8cd94" opacity="0.9"/>
+  <circle cx="196" cy="112" r="1.8" fill="#e8cd94" opacity="0.55"/>
+  <circle cx="316" cy="112" r="1.8" fill="#e8cd94" opacity="0.55"/>
+  <circle cx="146" cy="168" r="1.5" fill="#e8cd94" opacity="0.4"/>
+  <circle cx="366" cy="168" r="1.5" fill="#e8cd94" opacity="0.4"/>
+</svg>

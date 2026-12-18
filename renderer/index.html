@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nexus Launcher</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-a"></div>
+  <div class="bg-glow bg-glow-b"></div>
+
+  <header class="titlebar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2.5 21.5 12 12 21.5 2.5 12 12 2.5Z" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M12 7.2 16.8 12 12 16.8 7.2 12 12 7.2Z" stroke="currentColor" stroke-width="1.2"/>
+        <circle cx="12" cy="12" r="1.4" fill="currentColor"/>
+      </svg>
+      <span class="brand-name">NEXUS</span>
+      <span class="brand-sub">Demon&rsquo;s Souls &middot; PC</span>
+    </div>
+    <div class="titlebar-drag"></div>
+    <div class="titlebar-controls">
+      <button id="win-min" class="win-btn" title="Minimize">
+        <svg viewBox="0 0 12 12"><path d="M2 6h8" stroke="currentColor" stroke-width="1.3"/></svg>
+      </button>
+      <button id="win-close" class="win-btn win-close" title="Close">
+        <svg viewBox="0 0 12 12"><path d="M2.5 2.5 9.5 9.5M9.5 2.5 2.5 9.5" stroke="currentColor" stroke-width="1.3"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <nav class="nav">
+        <button class="nav-item active" data-page="play">
+          <svg viewBox="0 0 20 20"><path d="M6.5 4.5v11l9-5.5-9-5.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+          <span>Play</span>
+        </button>
+        <button class="nav-item" data-page="game">
+          <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.3"/><circle cx="10" cy="10" r="2.2" stroke="currentColor" stroke-width="1.3"/></svg>
+          <span>Game</span>
+        </button>
+        <button class="nav-item" data-page="display">
+          <svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="10" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M7 17h6M10 14v3" stroke="currentColor" stroke-width="1.3"/></svg>
+          <span>Display</span>
+        </button>
+        <button class="nav-item" data-page="shaders">
+          <svg viewBox="0 0 20 20"><path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5 8.2 11.8 2.5 10l5.7-1.8L10 2.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+          <span>Shaders</span>
+        </button>
+        <button class="nav-item" data-page="saves">
+          <svg viewBox="0 0 20 20"><ellipse cx="10" cy="5" rx="6.5" ry="2.6" stroke="currentColor" stroke-width="1.3"/><path d="M3.5 5v10c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6V5" stroke="currentColor" stroke-width="1.3"/><path d="M3.5 10c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6" stroke="currentColor" stroke-width="1.3"/></svg>
+          <span>Saves</span>
+        </button>
+        <button class="nav-item" data-page="logs">
+          <svg viewBox="0 0 20 20"><path d="M4 5h12M4 10h12M4 15h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span>Logs</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="side-status" id="side-status">
+          <span class="dot" id="side-dot"></span>
+          <span id="side-status-text">Starting&hellip;</span>
+        </div>
+        <div class="side-version" id="side-version">Regaliant</div>
+      </div>
+    </aside>
+
+    <main class="content" id="content">
+
+      <!-- ============ PLAY ============ -->
+      <section class="page active" id="page-play">
+        <div class="hero card">
+          <img class="hero-emblem" id="hero-emblem" alt="" />
+          <div class="hero-inner">
+            <div class="eyebrow" id="hero-eyebrow">PlayStation&nbsp;5 &middot; Regaliant PC port</div>
+            <h1 class="hero-title">Demon&rsquo;s Souls</h1>
+            <p class="hero-sub">The fallen kingdom of Boletaria waits beyond the fog.</p>
+            <div class="hero-chips" id="hero-chips"></div>
+            <div class="hero-actions">
+              <button class="play-btn" id="play-btn">
+                <span class="play-icon">&#9654;</span>
+                <span class="play-label" id="play-label">Play</span>
+              </button>
+              <div class="hero-side">
+                <button class="ghost-btn" id="stop-btn" hidden>Stop the game</button>
+                <div class="hero-running" id="hero-running" hidden>
+                  <span class="pulse-dot"></span><span id="running-for">0:00</span>
+                </div>
+                <label class="switch-row" title="Starts the game in a window with default settings and no upscaler. Use it when the game does not start.">
+                  <span class="switch">
+                    <input type="checkbox" id="safe-mode" />
+                    <span class="slider"></span>
+                  </span>
+                  <span class="switch-text">Safe mode <em>(next start)</em></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">This PC</h2><span class="card-note" id="pc-note"></span></div>
+            <ul class="stat-list" id="pc-stats"></ul>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">Quick access</h2></div>
+            <div class="quick-grid">
+              <button class="quick" data-open="saves"><span class="quick-ico">&#9670;</span>Saves</button>
+              <button class="quick" data-open="logs"><span class="quick-ico">&#9776;</span>Logs</button>
+              <button class="quick" data-open="shaders"><span class="quick-ico">&#10022;</span>Shaders</button>
+              <button class="quick" data-open="install"><span class="quick-ico">&#9635;</span>Port folder</button>
+            </div>
+            <div class="last-session" id="last-session"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ GAME ============ -->
+      <section class="page" id="page-game">
+        <div class="page-head">
+          <h1 class="page-title">Game</h1>
+          <p class="page-sub">Where the port lives and which copy of Demon&rsquo;s Souls it runs.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Port installation</h2>
+            <button class="ghost-btn small" id="install-change">Change&hellip;</button>
+          </div>
+          <div class="path-line" id="install-path">&mdash;</div>
+          <div class="muted small" id="install-version"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Game folder</h2>
+            <div class="head-actions">
+              <button class="ghost-btn small" id="game-check">Check again</button>
+              <button class="gold-btn small" id="game-browse">Browse&hellip;</button>
+            </div>
+          </div>
+          <div class="path-line" id="game-path">&mdash;</div>
+          <div id="game-check-result"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Where things are kept</h2></div>
+          <div class="folder-rows" id="folder-rows"></div>
+        </div>
+      </section>
+
+      <!-- ============ DISPLAY ============ -->
+      <section class="page" id="page-display">
+        <div class="page-head">
+          <h1 class="page-title">Display</h1>
+          <p class="page-sub">How the game shows for the next start. While you play, the game&rsquo;s SETTINGS &rsaquo; PC tab changes the same settings.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Window mode</h2></div>
+          <div class="seg" id="seg-mode">
+            <button data-v="0">Windowed</button>
+            <button data-v="1">Borderless</button>
+            <button data-v="2">Fullscreen</button>
+          </div>
+          <p class="muted small" id="mode-note">Borderless and the window keep the desktop&rsquo;s resolution. Alt+Enter switches while you play.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Graphics</h2></div>
+          <div class="form-row">
+            <label class="form-label">Render scale</label>
+            <select id="sel-scale" class="select"></select>
+          </div>
+          <div class="form-row">
+            <label class="form-label">Frame rate limit</label>
+            <div class="seg" id="seg-limit">
+              <button data-v="0">30</button>
+              <button data-v="1">60 <span class="seg-note">original</span></button>
+              <button data-v="2">Uncapped</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Fullscreen target</h2></div>
+          <div class="kv" id="display-target"></div>
+          <p class="muted small">Monitor, resolution and refresh rate are chosen in the game&rsquo;s SETTINGS &rsaquo; PC tab and kept in <code>display.txt</code>.</p>
+        </div>
+      </section>
+
+      <!-- ============ SHADERS ============ -->
+      <section class="page" id="page-shaders">
+        <div class="page-head">
+          <h1 class="page-title">Shaders</h1>
+          <p class="page-sub">Compiled pipelines and translated shaders keep first-time stutter short.</p>
+        </div>
+
+        <div class="card shader-card">
+          <div class="shader-state" id="shader-state">
+            <span class="shader-dot" id="shader-dot"></span>
+            <div>
+              <div class="shader-headline" id="shader-headline">Checking&hellip;</div>
+              <div class="muted small" id="shader-sub"></div>
+            </div>
+          </div>
+          <div class="shader-meter" id="shader-meter"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">Prepared shaders</h2></div>
+            <ul class="stat-list" id="shader-stats"></ul>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">Upscalers</h2></div>
+            <div class="chip-row" id="upscaler-chips"></div>
+            <p class="muted small">DLSS needs NVIDIA&rsquo;s own <code>nvngx_dlss.dll</code> in the <code>upscalers</code> folder. XeSS and FSR ship with the port.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Preparing shaders</h2></div>
+          <p class="muted small">The port prepares shaders by playing the game by itself in the background &mdash; about an hour once on a fast PC. The original Regaliant launcher runs that job; Nexus starts the game with whatever is already prepared, and the game compiles the rest while you play.</p>
+          <div class="row-actions">
+            <button class="ghost-btn" data-open="shaders">Open shaders folder</button>
+            <button class="ghost-btn" data-open="logs">Open logs</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SAVES ============ -->
+      <section class="page" id="page-saves">
+        <div class="page-head">
+          <h1 class="page-title">Saves</h1>
+          <p class="page-sub">Your characters, and the copies kept before every change.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Save folder</h2>
+            <div class="head-actions">
+              <button class="ghost-btn small" data-open="saves">Open</button>
+              <button class="ghost-btn small" id="saves-backup">Back up now</button>
+              <button class="gold-btn small" id="saves-import">Import&hellip;</button>
+            </div>
+          </div>
+          <div class="path-line" id="saves-path">&mdash;</div>
+          <div class="save-list" id="save-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Backups</h2><span class="card-note">Newest first</span></div>
+          <div class="save-list" id="backup-list"></div>
+        </div>
+      </section>
+
+      <!-- ============ LOGS ============ -->
+      <section class="page" id="page-logs">
+        <div class="page-head">
+          <h1 class="page-title">Logs</h1>
+          <p class="page-sub">What the port said in each session &mdash; the place to look when something breaks.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Sessions</h2><span class="card-note" id="logs-note"></span></div>
+          <div id="session-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Launcher log</h2><button class="ghost-btn small" data-open="logs">Open folder</button></div>
+          <pre class="log-pre" id="launcher-log">&mdash;</pre>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="toast-stack" id="toasts"></div>
+  <script src="app.js"></script>
+</body>
+</html>

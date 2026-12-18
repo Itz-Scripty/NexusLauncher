@@ -1,0 +1,21 @@
+{
+  "name": "nexus-launcher",
+  "productName": "Nexus Launcher",
+  "version": "0.1.0",
+  "description": "A beautiful launcher for Regaliant - Demon's Souls on PC",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "shot": "electron . --shot",
+    "test": "node test/smoke.js",
+    "package": "electron-packager . --platform=win32 --arch=x64 --out=dist --overwrite --icon=assets/icon.ico --ignore=\"^/dist\" --ignore=\"^/shot\" --ignore=\"^/test\" --ignore=\"^/assets/icon-256.png\" --ignore=\"^/assets/make-ico.js\""
+  },
+  "author": "",
+  "license": "GPL-3.0",
+  "devDependencies": {
+    "@electron/packager": "^20.0.2",
+    "@fontsource/cinzel": "^5.2.8",
+    "@fontsource/manrope": "^5.2.8",
+    "electron": "^45.8.1"
+  }
+}

@@ -1,0 +1,27 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('nexus', {
+  getState: () => ipcRenderer.invoke('state:get'),
+  pickInstall: () => ipcRenderer.invoke('install:pick'),
+  pickGame: () => ipcRenderer.invoke('game:pick'),
+  checkGame: (dir) => ipcRenderer.invoke('game:check', dir),
+  launch: (opts) => ipcRenderer.invoke('game:launch', opts),
+  stop: () => ipcRenderer.invoke('game:stop'),
+  running: () => ipcRenderer.invoke('game:running'),
+  openPath: (which) => ipcRenderer.invoke('path:open', which),
+  getDisplay: () => ipcRenderer.invoke('display:get'),
+  setDisplay: (v) => ipcRenderer.invoke('display:set', v),
+  getLaunch: () => ipcRenderer.invoke('launch:get'),
+  setLaunch: (v) => ipcRenderer.invoke('launch:set', v),
+  savesList: () => ipcRenderer.invoke('saves:list'),
+  savesBackup: () => ipcRenderer.invoke('saves:backup'),
+  savesRestore: (name) => ipcRenderer.invoke('saves:restore', name),
+  savesImport: () => ipcRenderer.invoke('saves:import'),
+  logsList: () => ipcRenderer.invoke('logs:list'),
+  logsRead: (name) => ipcRenderer.invoke('logs:read', name),
+  logsOpen: (name) => ipcRenderer.invoke('logs:open', name),
+  minimize: () => ipcRenderer.invoke('window:minimize'),
+  close: () => ipcRenderer.invoke('window:close'),
+  onGameExit: (cb) => ipcRenderer.on('game:exit', (_e, d) => cb(d)),
+  onGameError: (cb) => ipcRenderer.on('game:error', (_e, d) => cb(d)),
+});
